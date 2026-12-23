@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>HaGemDex</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #080e19;
+        --surface: #101b2b;
+        --ink: #edf5ff;
+        --secondary: #a2b3ca;
+        --line: #2a3b52;
+        --soft: #152338;
+        --mint: #66e4eb;
+        --on-mint: #09232b;
+        --wash: #163443;
+        --warn: #ffc586;
+        --gem: #bcabff;
+        --shadow: 0 6px 20px #0002;
+        font:
+          14px/1.55 Inter,
+          system-ui,
+          "Noto Sans CJK SC",
+          sans-serif;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #eef3fa;
+        --surface: #fff;
+        --ink: #14273d;
+        --secondary: #516681;
+        --line: #c4d2e4;
+        --soft: #e8eff7;
+        --mint: #006974;
+        --on-mint: white;
+        --wash: #d9edf1;
+        --gem: #6b47b7;
+        --shadow: 0 6px 20px #28476d0a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      main {
+        max-width: 660px;
+        margin: auto;
+        padding: clamp(12px, 3.8vw, 24px);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 17px;
+        letter-spacing: -0.03em;
+      }
+      h2 {
+        font-size: 14px;
+      }
+      button,
+      textarea,
+      input {
+        font: inherit;
+      }
+      button,
+      summary {
+        cursor: pointer;
+      }
+      button {
+        color: inherit;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+      :focus-visible {
+        outline: 2px solid var(--mint);
+        outline-offset: 3px;
+      }
+      header,
+      .head,
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      header {
+        margin-bottom: 16px;
+      }
+      .brand {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 29px;
+        height: 29px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--wash);
+        color: var(--mint);
+        font:
+          700 14px/1 ui-monospace,
+          monospace;
+      }
+      .connection {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--secondary);
+        font-size: 11px;
+      }
+      .connection::before {
+        content: "";
+        height: 6px;
+        width: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .connection[data-online="true"]::before {
+        background: var(--mint);
+      }
+      .composer,
+      .current,
+      .global {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        box-shadow: var(--shadow);
+        padding: clamp(12px, 3vw, 18px);
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+      }
+      .modes {
+        display: grid;
+        grid-template-columns: 1fr 1.27fr 1fr;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--soft);
+      }
+      .mode {
+        position: relative;
+        cursor: pointer;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 550;
+        min-width: 0;
+      }
+      .mode input,
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .mode span {
+        display: block;
+        padding: 7px 0;
+        border-radius: 7px;
+        color: var(--secondary);
+        white-space: nowrap;
+        border: 1px solid transparent;
+      }
+      .mode input:checked + span {
+        background: var(--surface);
+        border-color: var(--line);
+        color: var(--mint);
+        box-shadow: var(--shadow);
+      }
+      .mode input:focus-visible + span {
+        outline: 2px solid var(--mint);
+        outline-offset: -2px;
+      }
+      .mode input:disabled + span {
+        cursor: default;
+      }
+      .question {
+        display: block;
+        font-weight: 650;
+        font-size: 16px;
+        line-height: 1.4;
+        margin: 19px 0 9px;
+      }
+      .editor {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .editor:focus-within {
+        border-color: var(--mint);
+        box-shadow: 0 0 0 1px var(--mint);
+      }
+      textarea {
+        display: block;
+        background: transparent;
+        color: var(--ink);
+        width: 100%;
+        padding: 10px 12px;
+        resize: vertical;
+        min-height: 84px;
+        border: 0;
+        outline: 0;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      textarea::placeholder {
+        color: var(--secondary);
+        opacity: 0.9;
+      }
+      .bar {
+        padding: 8px;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .hint,
+      .sub,
+      .note,
+      .global {
+        font-size: 12px;
+        color: var(--secondary);
+      }
+      .hint {
+        padding-left: 4px;
+      }
+      .primary {
+        margin-inline-start: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--mint);
+        color: var(--on-mint);
+        border: 0;
+        border-radius: 7px;
+        font-weight: 650;
+        padding: 7px 12px;
+      }
+      .primary:hover:enabled {
+        filter: brightness(1.07);
+      }
+      .note {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .note:not(:empty) {
+        margin: 8px 0;
+      }
+      .error {
+        color: var(--warn);
+      }
+      .current {
+        margin-top: 12px;
+      }
+      .phase {
+        color: var(--mint);
+        font-size: 12px;
+      }
+      .steps {
+        display: flex;
+        list-style: none;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        margin: 12px 0 0;
+        padding: 0;
+      }
+      .steps li {
+        color: var(--secondary);
+        font-size: 11px;
+      }
+      .steps li + li::before {
+        content: "›";
+        color: var(--secondary);
+        margin-right: 6px;
+      }
+      .steps .now {
+        color: var(--mint);
+        font-weight: 700;
+      }
+      .history {
+        margin-top: 20px;
+      }
+      .minor {
+        padding: 3px 5px;
+        background: none;
+        border: 0;
+        border-radius: 5px;
+        color: var(--secondary);
+        font-size: 12px;
+      }
+      .minor:hover {
+        color: var(--mint);
+        background: var(--soft);
+      }
+      .list {
+        margin-top: 8px;
+      }
+      .entry {
+        border-top: 1px solid var(--line);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        width: 100%;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 1px;
+        color: var(--ink);
+        text-align: start;
+        background: none;
+        border: 0;
+      }
+      .row:hover,
+      .row[aria-expanded="true"] {
+        color: var(--mint);
+      }
+      .row-title {
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .stamp {
+        font:
+          11px/1.3 ui-monospace,
+          monospace;
+        color: var(--secondary);
+      }
+      .tag {
+        font-size: 11px;
+        color: var(--secondary);
+        background: var(--soft);
+        padding: 2px 6px;
+        border-radius: 5px;
+      }
+      .tag.done {
+        color: var(--mint);
+        background: var(--wash);
+      }
+      .detail {
+        padding: 0 3px 12px;
+      }
+      .detail p,
+      .detail summary,
+      .global,
+      .current h2 {
+        overflow-wrap: anywhere;
+      }
+      .detail p {
+        white-space: pre-wrap;
+      }
+      .detail details {
+        margin-top: 8px;
+        font-size: 13px;
+      }
+      .detail summary {
+        color: var(--mint);
+      }
+      .detail details p {
+        margin: 5px 0;
+      }
+      .recovery summary {
+        font-size: 12px;
+        color: var(--secondary);
+      }
+      .recovery textarea {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .global {
+        margin-top: 8px;
+      }
+      #empty {
+        margin: 12px 0;
+      }
+      @media (max-width: 350px) {
+        .mode {
+          font-size: 12px;
+        }
+        .bar {
+          gap: 4px;
+        }
+        .hint {
+          font-size: 11px;
+        }
+        .row {
+          gap: 5px;
+        }
+        .primary {
+          padding: 7px 9px;
+        }
+      }
+      body {
+        min-height: 100vh;
+        background-image: radial-gradient(
+          ellipse at 95% 0%,
+          color-mix(in srgb, var(--gem) 9%, transparent),
+          transparent 54%
+        );
+      }
+      .bridge {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 15px 16px 10px;
+        margin-bottom: 12px;
+        background-color: var(--surface);
+        background-image:
+          radial-gradient(ellipse at 16% 50%, #9871ff19, transparent 46%),
+          radial-gradient(ellipse at 86% 45%, #39e3ef15, transparent 44%),
+          radial-gradient(var(--line) 0.8px, transparent 0.9px);
+        background-size:
+          auto,
+          auto,
+          12px 12px;
+      }
+      .linkmap {
+        display: grid;
+        grid-template-columns: 1fr minmax(58px, 0.78fr) 1fr;
+        align-items: center;
+        text-align: center;
+        gap: 6px;
+      }
+      .station {
+        color: var(--gem);
+        display: grid;
+        justify-items: center;
+        gap: 3px;
+      }
+      .station:last-child {
+        color: var(--mint);
+      }
+      .sigil {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border: 1px solid currentColor;
+        background: var(--surface);
+        border-radius: 50%;
+        outline: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+        outline-offset: 4px;
+        font: 600 25px/1 monospace;
+      }
+      .station strong {
+        margin-top: 5px;
+        color: var(--ink);
+        font:
+          650 15px/1.5 Inter,
+          system-ui;
+      }
+      .station small {
+        font-size: 11px;
+        color: var(--secondary);
+      }
+      .bridge[data-owner="gemini"] .station:first-child .sigil,
+      .bridge[data-owner="codex"] .station:last-child .sigil {
+        box-shadow: 0 0 22px color-mix(in srgb, currentColor 32%, transparent);
+        background: color-mix(in srgb, currentColor 13%, var(--surface));
+      }
+      .wire {
+        border-block: 1px solid var(--line);
+        color: var(--secondary);
+        font: 19px/1.3 monospace;
+      }
+      .bridge[data-owner="codex"] .wire {
+        color: var(--mint);
+      }
+      .bridge[data-owner="gemini"] .wire {
+        color: var(--gem);
+      }
+      .bridge-caption {
+        text-align: center;
+        font-size: 12px;
+        color: var(--secondary);
+        margin-top: 12px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 3px 8px;
+        width: fit-content;
+        margin-inline: auto;
+      }
+      .steps li {
+        border-bottom: 2px solid var(--line);
+        padding-bottom: 3px;
+      }
+      .steps .now {
+        border-color: currentColor;
+      }
+      .steps .now[data-agent="gemini"] {
+        color: var(--gem);
+      }
+      .composer,
+      .current {
+        border-radius: 12px;
+      }
+      .primary {
+        background: linear-gradient(
+          110deg,
+          var(--mint),
+          color-mix(in srgb, var(--mint) 80%, var(--gem))
+        );
+      }
+      .mark {
+        border-radius: 7px;
+      }
+      .model-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 13px;
+        font-size: 12px;
+        color: var(--secondary);
+      }
+      .model-line select {
+        min-width: 0;
+        flex: 1;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 7px 5px;
+      }
+      .model-line select:focus-visible {
+        border-color: var(--mint);
+      }
+      .model-line button {
+        font-size: 17px;
+        color: var(--mint);
+      }
+      .bridge .station .sigil {
+        width: 62px;
+        height: 62px;
+        background-image: url("@@icon-256@@") !important;
+        background-size: 185% auto !important;
+        background-repeat: no-repeat !important;
+        background-position: 0 77% !important;
+      }
+      .bridge .station .dragon {
+        background-position: 100% 77% !important;
+      }
+      #celebrate {
+        width: 100%;
+        max-width: 88px;
+        justify-self: center;
+      }
+      .wire {
+        position: relative;
+        overflow: hidden;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .bridge[data-owner="gemini"] .wire::before,
+        .bridge[data-owner="codex"] .wire::before {
+          content: "";
+          position: absolute;
+          height: 2px;
+          width: 38%;
+          bottom: 0;
+          left: 0;
+          background: currentColor;
+          box-shadow: 0 0 8px currentColor;
+          animation: flow 1.5s infinite linear;
+        }
+        .bridge[data-owner="gemini"] .wire::before {
+          animation-direction: reverse;
+        }
+        @keyframes flow {
+          from {
+            transform: translateX(-110%);
+          }
+          to {
+            transform: translateX(280%);
+          }
+        }
+      }
+      :lang(en) .mode span {
+        font-size: clamp(11px, 3.1vw, 13px);
+        white-space: normal;
+      }
+      .sub,
+      .hint,
+      .tag {
+        overflow-wrap: anywhere;
+      }
+      .row-title {
+        min-width: 0;
+      }
+      :lang(en) .tag {
+        max-width: 30vw;
+        white-space: normal;
+      }
+      @media (max-width: 360px) {
+        .composer,
+        .bridge {
+          padding: 10px;
+        }
+        .station strong {
+          font-size: 13px;
+        }
+        .station small {
+          font-size: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <img width="30" height="30" src="@@icon-64@@" alt="" />
+          <h1>HaGemDex</h1>
+        </div>
+        <span
+          class="connection"
+          id="connection"
+          role="status"
+          data-en="Connecting"
+          >连接中</span
+        >
+      </header>
+      <section
+        id="bridge"
+        class="bridge"
+        aria-label="Gemini 与 Codex 的交接"
+        data-hint="Gemini and Codex"
+      >
+        <div class="linkmap">
+          <div class="station">
+            <span class="sigil cat" aria-hidden="true"></span
+            ><strong>Gemini</strong
+            ><small id="gem-role" data-en="Brief">整理需求</small>
+          </div>
+          <div class="wire" id="wire" aria-hidden="true">⇄</div>
+          <img id="celebrate" alt="" src="@@high-five@@" hidden />
+          <div class="station">
+            <span class="sigil dragon" aria-hidden="true"></span
+            ><strong>Codex</strong
+            ><small id="cod-role" data-en="Build">工程执行</small>
+          </div>
+        </div>
+        <p
+          id="bridge-caption"
+          class="bridge-caption"
+          role="status"
+          data-en="Connecting"
+        >
+          等待连接
+        </p>
+      </section>
+      <section class="composer" id="composer" hidden>
+        <fieldset id="modes">
+          <legend class="sr" data-en="Workflow">本轮协作方式</legend>
+          <div class="modes">
+            <label class="mode"
+              ><input type="radio" name="mode" value="discuss" checked /><span
+                data-en="Discuss"
+                >一起推演</span
+              ></label
+            >
+            <label class="mode"
+              ><input type="radio" name="mode" value="plan" /><span
+                data-en="Plan & run"
+                >先计划再执行</span
+              ></label
+            >
+            <label class="mode"
+              ><input type="radio" name="mode" value="execute" /><span
+                data-en="Execute"
+                >直接执行</span
+              ></label
+            >
+          </div>
+        </fieldset>
+        <div class="model-line">
+          <label for="route" data-en="Worker">执行者</label>
+          <select id="route" aria-describedby="route-note">
+            <option value="continue" data-en="Continue with Codex">
+              沿用当前 Codex
+            </option>
+            <option value="handover" data-en="New with handover">
+              新建并交接
+            </option>
+            <option value="fresh" data-en="Fresh session">新建空白会话</option>
+            <option value="resume" data-en="Resume worker">
+              切回历史执行者
+            </option>
+          </select>
+        </div>
+        <div class="model-line" id="source-row" hidden>
+          <label for="source" data-en="History">历史会话</label
+          ><select id="source"></select>
+        </div>
+        <p class="note" id="route-note" role="status"></p>
+        <details id="preview" class="detail" hidden>
+          <summary data-en="Preview handover">预览交接摘要</summary>
+          <p class="note" id="preview-text"></p>
+        </details>
+        <div class="model-line">
+          <label for="model" data-en="GPT model">GPT 模型</label>
+          <select id="model" disabled>
+            <option value="" data-en="Loading models…">读取模型中…</option>
+          </select>
+          <button
+            class="minor"
+            id="reload-models"
+            aria-label="刷新模型列表"
+            title="刷新模型列表"
+            data-hint="Refresh models"
+          >
+            ↻
+          </button>
+        </div>
+        <p class="note error" id="model-error" role="status"></p>
+        <div class="model-line">
+          <label for="access" data-en="Access">执行权限</label>
+          <select id="access" aria-describedby="access-note">
+            <option value="project" data-en="Project only">仅项目写入</option>
+            <option value="network" data-en="Project + network (default)">
+              项目写入 + 联网（默认）
+            </option>
+            <option value="full" data-en="Full access · GPU + network">
+              完全访问 · GPU + 联网
+            </option>
+          </select>
+        </div>
+        <p class="note" id="access-note" role="status"></p>
+        <label
+          class="question"
+          for="instruction"
+          data-en="What should they do next?"
+          >这一轮你想让他们做什么？</label
+        >
+        <div class="editor">
+          <textarea
+            id="instruction"
+            rows="3"
+            aria-describedby="hint"
+          ></textarea>
+          <div class="bar">
+            <span id="hint" class="hint" data-en="Blank uses this chat"
+              >留空沿用当前对话</span
+            ><button
+              id="dispatch"
+              class="primary"
+              type="button"
+              title="Ctrl + Enter 发送"
+              data-hint="Ctrl + Enter"
+              disabled
+            >
+              <span id="cta" data-en="Discuss">开始推演</span
+              ><span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+        <p class="note error" role="status" id="notice"></p>
+        <div class="recovery" id="recovery" hidden>
+          <button class="minor" id="retry" data-en="Retry same ticket">
+            重发同一张任务单</button
+          ><button class="minor" id="cancel" data-en="Cancel pending ticket">
+            撤回待派工单
+          </button>
+          <details>
+            <summary data-en="Inspect outgoing message">
+              查看发往当前对话的内容
+            </summary>
+            <textarea
+              id="prompt"
+              readonly
+              aria-label="发往对话的内容"
+              data-hint="Outgoing message"
+            ></textarea>
+          </details>
+        </div>
+      </section>
+      <p
+        class="global"
+        id="global"
+        hidden
+        data-en="Open HaGemDex from Plugins in the side pane of your Gemini chat to dispatch a task."
+      >
+        要发起协作，打开你正在聊的 Gemini
+        对话，在侧栏的「插件」里选择「HaGemDex」。
+      </p>
+      <section class="current" id="current" hidden>
+        <div class="head">
+          <h2 id="active-title" data-en="Current task">当前任务</h2>
+          <span class="phase" id="phase" role="status"></span>
+        </div>
+        <ol
+          class="steps"
+          id="steps"
+          aria-label="任务阶段"
+          data-hint="Task stages"
+        ></ol>
+        <p class="sub" id="worker"></p>
+        <p class="note" id="feedback"></p>
+        <button id="revise" class="minor" hidden data-en="Revise brief">
+          补充本轮要求
+        </button>
+      </section>
+      <section class="history">
+        <div class="head">
+          <h2 data-en="Recent tasks">最近任务</h2>
+          <button class="minor" id="refresh" data-en="Refresh">刷新</button>
+        </div>
+        <p class="sub" id="empty" data-en="No tasks yet">暂无任务记录</p>
+        <div class="list" id="items"></div>
+      </section>
+    </main>
+    <script type="module">
+      /* EMBED_APP */
+    </script>
+  </body>
+</html>

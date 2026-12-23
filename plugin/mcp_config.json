@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "dispatch": {
+      "command": "python3",
+      "args": ["-B", "${PLUGIN_ROOT}/server.py"],
+      "env": { "CODEX_ALLOW_API_KEY": "0", "PYTHONUTF8": "1" },
+      "timeoutSeconds": 2700,
+      "tools": { "hgd_execute_handoff": { "background": "off" } }
+    }
+  }
+}

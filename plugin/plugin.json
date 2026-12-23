@@ -1,0 +1,8 @@
+{
+  "name": "hagemdex",
+  "displayName": "HaGemDex",
+  "description": "Plan with Gemini, implement with local Codex and review the result in one conversation.",
+  "version": "1.0.0",
+  "logo": "icon.png",
+  "suggestedPrompts": ["Open HaGemDex beside this conversation"]
+}

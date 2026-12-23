@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
+*.log
+*.jsonl
+.env*
+*.map
+*.zip
+*.lock
+dist/
+.DS_Store
+.venv/
