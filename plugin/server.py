@@ -609,7 +609,7 @@ def respond(client, req):
     if method == "resources/read" and params.get("uri") in PANE_URIS:
         return {
             "contents": [
-                {"uri": params["uri"], "mimeType": MIME, "text": (ROOT / "board.html").read_text()}
+                {"uri": params["uri"], "mimeType": MIME, "text": (ROOT / "board.html").read_text(encoding="utf-8")}
             ]
         }
     if method == "tools/call":

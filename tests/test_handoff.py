@@ -3,7 +3,6 @@
 import importlib.util
 import json
 from pathlib import Path
-import sqlite3
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -273,7 +272,7 @@ class HandoffTests(unittest.TestCase):
             self.assertIn("hgd_workbench_models", result["contents"][0]["text"])
 
     def test_original_schema_migrates_once(self):
-        with sqlite3.connect(board.DATA / "hagemdex.sqlite3") as db:
+        with board.db() as db:
             db.execute("""CREATE TABLE tasks(id TEXT PRIMARY KEY,state TEXT,title TEXT,cwd TEXT,note TEXT,
                           attempt INTEGER,updated REAL,report TEXT,thread TEXT)""")
             db.execute(

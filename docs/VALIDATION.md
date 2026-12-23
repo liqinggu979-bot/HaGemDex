@@ -10,7 +10,7 @@ Release candidate checked locally on Linux, 2026-12-23. The screenshots show syn
 | Failure recovery | Injected missing login on update | Exit 4, previous package restored, subsequent verification passed |
 | Panel | Built document in Chrome with local MCP Apps test host, English and Chinese, dark and light, 320 and 472 CSS-pixel targets | Passed. Screenshots in this directory |
 | Native Linux plugin | agy plugin validate --strict | Passed |
-| Windows, macOS Intel and Apple Silicon | CI jobs defined | Awaiting native runs. No native desktop verification claimed |
+| Windows, macOS Intel and Apple Silicon | See the Test and package workflow for runner results | Windows skips the POSIX-only fake transport test. Native desktop integration remains unverified |
 | Live providers | No account-linked prompt or chat test | Requires operator opt-in |
 
 ## Privacy and isolation
