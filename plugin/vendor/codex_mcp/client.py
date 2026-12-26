@@ -337,11 +337,16 @@ class CodexAppServerClient:
             if not model_id:
                 continue
             cache_meta = cached.get(model_id) or {}
-            supported = cache_meta.get("supported_reasoning_levels") or [
-                lvl.get("effort")
-                for lvl in (entry.get("supportedReasoningEfforts") or [])
-                if lvl.get("effort")
-            ]
+            # Live capabilities take precedence over older cached model catalogs.
+            levels = entry.get("supportedReasoningEfforts")
+            if levels is None:
+                levels = cache_meta.get("supported_reasoning_levels") or []
+            supported = []
+            for level in levels:
+                if isinstance(level, dict):
+                    level = level.get("reasoningEffort") or level.get("effort")
+                if isinstance(level, str) and level and level not in supported:
+                    supported.append(level)
             models.append(
                 {
                     "id": model_id,

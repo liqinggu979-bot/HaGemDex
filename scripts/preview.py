@@ -20,7 +20,7 @@ const cn = lang === 'zh';
 let ticket, sent = false;
 const row = {id:'demo', title:cn?'为离线地图添加缓存':'Cache offline maps',
     mode:'plan',stage:'execute',state:phase,updated:1716201000,attempt:2,
-    model:'Codex', access:'network', thread:'example-demo7241',
+    model:'GPT-6.3-Astra', effort:'persistent', access:'network', thread:'example-demo7241',
     note: phase==='passed'?(cn?'已核对缓存策略，六项测试通过。':'Cache reviewed. All six tests passed.') : ''};
 window.addEventListener('message', e=>{
   const m=e.data;
@@ -33,7 +33,9 @@ window.addEventListener('message', e=>{
     const name=m.params.name;
     if(name==='hgd_prepare_handoff')ticket=m.params.arguments;
     const data={
-      hgd_workbench_models:{models:[{id:'demo',label:'Codex'}],default:'demo'},
+      hgd_workbench_models:{models:[
+        {id:'demo',label:'GPT-6.3-Astra',efforts:['low','high','persistent'],defaultEffort:'low'},
+        {id:'second',label:'Example',efforts:['low','high'],defaultEffort:'high'}],default:'demo'},
       hgd_workbench_status:{current:sent?row:null,recent:[row]},
       hgd_prepare_handoff:{id:ticket?.id}
     }[name];
@@ -50,11 +52,17 @@ const timer=setInterval(()=>{
     if(!el('access').disabled)throw Error('Discussion must be read-only');
     d.querySelector('input[value="plan"]').click();
     if(el('access').value!=='network')throw Error('Wrong default');
+    const change=(name,value)=>{el(name).value=value;el(name).dispatchEvent(new Event('change'));};
+    change('effort','persistent');
+    change('model','second');
+    if(el('effort').value!=='high'||el('effort').querySelector('[value=persistent]'))throw Error('Wrong levels');
+    change('model','demo');
+    if(el('effort').value!=='persistent')throw Error('Forgot persistent');
     el('instruction').value='demo';
     clicked=true;el('dispatch').click();return;
   }
   if(sent && !el('current').hidden && el('phase').textContent){
-    const ok=ticket.access==='network' && ticket.mode==='plan'
+    const ok=ticket.effort==='persistent' && ticket.access==='network' && ticket.mode==='plan'
       && d.documentElement.lang.startsWith(lang)
       && d.documentElement.scrollWidth<=frame.clientWidth
       && el('celebrate').hidden===(phase!=='passed')

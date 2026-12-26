@@ -30,7 +30,7 @@ URI = "ui://hagemdex/board.html"
 PANE_URIS = (URI,)
 MIME = "text/html;profile=mcp-app"
 VERSION = "1.0.0"
-DISPLAY_FIELDS = "id, thread, model, access, mode, stage, state, title, cwd, note, attempt, updated"
+DISPLAY_FIELDS = "id, thread, model, effort, access, mode, stage, state, title, cwd, note, attempt, updated"
 EXECUTION_ACCESS = {
     "project": "workspace-write",
     "network": "workspace-network",
@@ -87,6 +87,7 @@ TOOLS = [
             "source": TEXT,
             "access": {"type": "string", "enum": list(EXECUTION_ACCESS)},
             "model": TEXT,
+            "effort": TEXT,
             "mode": {"type": "string", "enum": list(FIRST_STAGE)},
             "instruction": {"type": "string"},
         },
@@ -151,6 +152,7 @@ def setup():
             ("instruction", ""),
             ("conversation", ""),
             ("model", ""),
+            ("effort", ""),
             ("access", "project"),
             ("route", "continue"),
             ("source", ""),
@@ -285,18 +287,25 @@ def prepare(args):
     access = args.get("access", "project" if mode == "discuss" else "network")
     if access not in EXECUTION_ACCESS or (mode == "discuss" and access != "project"):
         raise ValueError("无效的执行权限，推演仅支持只读。")
+    effort = args.get("effort", "")
     model = args.get("model", "")
+    if not isinstance(effort, str) or (
+        effort and (not model or not effort.isidentifier() or len(effort) > 48)
+    ):
+        raise ValueError("无效的思考程度，请刷新模型列表。")
     if not isinstance(model, str) or model.strip() != model or len(model) > 200:
         raise ValueError("模型编号无效，请刷新列表。")
     if mode not in FIRST_STAGE or not isinstance(instruction, str):
         raise ValueError("协作模式或本轮要求无效。")
     with db() as conn:
         conn.execute(
-            """INSERT OR IGNORE INTO tasks(id,mode,stage,instruction,model,access,route,source,state,updated)
-                        VALUES(?,?,?,?,?,?,?,?, 'requested',?)""",
-            (job, mode, FIRST_STAGE[mode], instruction, model, access, route, source, time.time()),
+            """INSERT OR IGNORE INTO tasks(id,mode,stage,instruction,model,effort,access,route,source,state,updated)
+                        VALUES(?,?,?,?,?,?,?,?,?, 'requested',?)""",
+            (job, mode, FIRST_STAGE[mode], instruction, model, effort, access, route, source, time.time()),
         )
         row = get_task(conn, job)
+        if row["effort"] != effort:
+            raise ValueError("重发时不能更换思考程度。")
         if row["route"] != route or row["source"] != source:
             raise ValueError("重发时不能更换执行者。")
         if (
@@ -447,6 +456,7 @@ def run_handoff(client, job, conversation, attempt, cwd, title, task):
                 cwd=cwd,
                 sandbox=EXECUTION_ACCESS[row["access"]] if stage == "execute" else "read-only",
                 model=row["model"] or None,
+                reasoning_effort=row["effort"] or None,
                 thread_id=thread,
                 timeout_sec=2100,
                 progress_cb=remember_thread,
@@ -541,10 +551,23 @@ def action(client, name, args):
         default = listing["configured_default_model"] or next(
             (entry["id"] for entry in models if entry["is_cli_default"]), None
         )
-        return {
-            "default": default,
-            "models": [{"id": entry["id"], "label": entry["display_name"]} for entry in models],
-        }
+        options = []
+        for entry in models:
+            levels = entry.get("supported_reasoning_efforts") or []
+            preferred = (
+                listing.get("configured_default_reasoning_effort") if entry["id"] == default else None
+            )
+            if preferred not in levels:
+                preferred = entry.get("default_reasoning_effort")
+            options.append(
+                {
+                    "id": entry["id"],
+                    "label": entry["display_name"],
+                    "efforts": levels,
+                    "defaultEffort": preferred if preferred in levels else None,
+                }
+            )
+        return {"default": default, "models": options}
     if name == "hgd_prepare_handoff":
         return prepare(args)
     if name == "hgd_workbench_status":
@@ -609,7 +632,11 @@ def respond(client, req):
     if method == "resources/read" and params.get("uri") in PANE_URIS:
         return {
             "contents": [
-                {"uri": params["uri"], "mimeType": MIME, "text": (ROOT / "board.html").read_text(encoding="utf-8")}
+                {
+                    "uri": params["uri"],
+                    "mimeType": MIME,
+                    "text": (ROOT / "board.html").read_text(encoding="utf-8"),
+                }
             ]
         }
     if method == "tools/call":

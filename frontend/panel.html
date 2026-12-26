@@ -622,7 +622,17 @@
           font-size: 10px;
         }
       }
-    </style>
+    .model-line #effort {
+  flex: 0 0 8.3em;
+  color: var(--mint);
+  cursor: pointer;
+}
+.model-line #effort:disabled { color:var(--secondary); cursor:default }
+.model-line:has(#model) {display:grid;grid-template-columns:minmax(0,1fr) 8.3em auto;gap:6px}
+.model-line:has(#model) label[for=model] {grid-column:1}
+.model-line:has(#model) label[for=effort] {grid-column:2/-1}
+.model-line #model,.model-line #effort {width:100%;text-overflow:ellipsis}
+</style>
   </head>
   <body>
     <main>
@@ -718,8 +728,12 @@
         </details>
         <div class="model-line">
           <label for="model" data-en="GPT model">GPT 模型</label>
+          <label for="effort" data-en="Reasoning">思考程度</label>
           <select id="model" disabled>
             <option value="" data-en="Loading models…">读取模型中…</option>
+          </select>
+          <select id="effort" disabled aria-label="思考程度" title="思考程度">
+            <option value="">思考程度</option>
           </select>
           <button
             class="minor"

@@ -271,6 +271,23 @@ class HandoffTests(unittest.TestCase):
             self.assertEqual(result["contents"][0]["uri"], address)
             self.assertIn("hgd_workbench_models", result["contents"][0]["text"])
 
+    def test_effort_pinned_to_ticket(self):
+        board.setup()
+        args = dict(id=self.job, mode="plan", model="gpt-6.3-astra", effort="persistent")
+        board.prepare(args)
+        bind_chat.bind(self.job, {"conversationId": self.conversation})
+        with self.assertRaises(ValueError):
+            board.prepare(dict(args, effort="medium"))
+        self.run_round(1, "plan")
+        self.review(1, "passed")
+        self.run_round(2, "run")
+        self.review(2, "needs_changes")
+        self.run_round(3, "revise")
+        self.assertEqual(
+            [c.kwargs["reasoning_effort"] for c in self.client.run_task.call_args_list], ["persistent"] * 3
+        )
+        self.assertEqual(board.status(self.job)["current"]["effort"], "persistent")
+
     def test_original_schema_migrates_once(self):
         with board.db() as db:
             db.execute("""CREATE TABLE tasks(id TEXT PRIMARY KEY,state TEXT,title TEXT,cwd TEXT,note TEXT,

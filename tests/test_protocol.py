@@ -15,6 +15,7 @@ for line in sys.stdin:
     params=q["params"]
     if op=="turn/start":
         assert params["threadId"]=="fixture-worker"
+        assert params["effort"]=="persistent"
         policy=params["sandboxPolicy"]
         send(id=q["id"],result={"turn":{"id":"demo"}})
         send(method="item/completed",params={"threadId":"fixture-worker","turnId":"demo","item":{
@@ -69,7 +70,7 @@ class ProtocolTests(unittest.TestCase):
                     return data["structuredContent"]
 
                 try:
-                    job = call("prepare_handoff", mode="plan")["id"]
+                    job = call("prepare_handoff", mode="plan", model="gpt-6.3-astra", effort="persistent")["id"]
                     event = {
                         "conversationId": str(uuid.uuid4()),
                         "toolCall": {

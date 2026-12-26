@@ -250,6 +250,34 @@ function paintBridge() {
   el("gem-role").textContent = roles[stage][0];
   el("cod-role").textContent = roles[stage][1];
 }
+const effortChoices = new Map();
+let modelCatalog = [];
+function effortLabel(level) {
+  if (!level) return "";
+  const names = {
+    none: tr("关闭", "Off"), minimal: tr("最低", "Minimal"),
+    low: tr("低", "Low"), medium: tr("中", "Medium"), high: tr("高", "High"),
+    xhigh: tr("超高", "Extra high"), max: tr("最高", "Max"),
+    ultra: tr("极致", "Ultra"), persistent: tr("持续思考", "Persistent")
+  };
+  return names[level] || level;
+}
+function updateEffort() {
+  const model = modelCatalog.find(item => item.id === el("model").value);
+  const picker = el("effort");
+  const levels = model?.efforts || [];
+  const remembered = effortChoices.get(model?.id);
+  picker.title = tr("思考程度", "Reasoning effort");
+  picker.setAttribute("aria-label", picker.title);
+  picker.replaceChildren(...levels.map(level => new Option(effortLabel(level), level)));
+  if (!levels.length) picker.add(new Option(tr("跟随会话", "Session"), ""));
+  else if (levels.includes(remembered)) picker.value = remembered;
+  else if (levels.includes(model.defaultEffort)) picker.value = model.defaultEffort;
+  else picker.add(new Option(tr("默认", "Default"), "", true, true), 0);
+  picker.disabled = !levels.length || loadingModels || sending;
+}
+el("model").onchange = updateEffort;
+el("effort").onchange = () => effortChoices.set(el("model").value, el("effort").value);
 let loadingModels = true;
 function stalePane(err) {
   return /no enabled MCP App with resource/i.test(err.message);
@@ -265,6 +293,7 @@ async function loadModels() {
     const { models, default: preferred } = await tool("hgd_workbench_models");
     if (!models?.length)
       throw new Error(tr("本机未返回可用模型。", "No available models."));
+    modelCatalog = models;
     const options = models.map(
       ({ id, label }) =>
         new Option(
@@ -273,6 +302,7 @@ async function loadModels() {
         ),
     );
     select.replaceChildren(...options);
+    select.title = tr("GPT 模型", "GPT model");
     if (models.some((item) => item.id === previous)) select.value = previous;
     else if (models.some((item) => item.id === preferred))
       select.value = preferred;
@@ -298,6 +328,7 @@ async function loadModels() {
         ) + err.message;
   } finally {
     loadingModels = false;
+    updateEffort();
     paint();
   }
 }
@@ -393,6 +424,7 @@ function paint() {
     needsSource ||
     Boolean(locked);
   el("model").disabled = loadingModels || sending;
+  el("effort").disabled = loadingModels || sending || !modelCatalog.find(item => item.id === el("model").value)?.efforts?.length;
   const access = el("access");
   access.disabled = sending || mode === "discuss";
   access.options[0].textContent =
@@ -439,7 +471,7 @@ function paint() {
   el("feedback").textContent = active.note || "";
   el("revise").hidden = !["blocked", "waiting_input"].includes(active.state);
   el("worker").textContent = [
-    active.model,
+    active.model, effortLabel(active.effort),
     active.stage === "execute"
       ? accessLabels[active.access]
       : tr("只读", "Read-only"),
@@ -584,7 +616,7 @@ function paintList() {
         "sub",
         [
           modes[row.mode].label,
-          row.model,
+          row.model, effortLabel(row.effort),
           row.mode === "discuss"
             ? tr("只读", "Read-only")
             : accessLabels[row.access],
@@ -644,6 +676,7 @@ async function prepare(snapshot) {
     route,
     ...(source ? { source } : {}),
     ...(model ? { model } : {}),
+    ...(snapshot.effort ? { effort: snapshot.effort } : {}),
   });
   if (result.id !== id)
     throw new Error(
@@ -667,6 +700,7 @@ async function dispatch(retry = false) {
         source: el("source").value,
         access: mode === "discuss" ? "project" : el("access").value,
         model: el("model").value,
+        effort: el("effort").value,
         instruction: el("instruction").value,
         prepared: false,
       };
@@ -674,6 +708,7 @@ async function dispatch(retry = false) {
         mode,
         access: submission.access,
         model: submission.model,
+        effort: submission.effort,
         stage: mode,
         state: "requested",
       };
